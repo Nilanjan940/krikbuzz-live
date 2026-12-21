@@ -1,0 +1,22 @@
+# Secrets / local configuration
+.env
+.env.*
+!.env.example
+application-local.yml
+
+# Java / Maven
+target/
+*.class
+*.jar
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
