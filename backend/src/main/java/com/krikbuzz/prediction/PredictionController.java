@@ -1,7 +1,6 @@
 package com.krikbuzz.prediction;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -30,7 +29,7 @@ public class PredictionController {
     }
 
     public record PredictionRequest(
-        @NotNull @Min(1) @Max(2) Integer innings,
+        @NotNull @Min(1) Integer innings,
         @NotNull @Min(0) Integer over,
         @NotBlank
         @Pattern(regexp = "^(0-5|6-10|11\\+)$")
@@ -121,6 +120,49 @@ public class PredictionController {
         }
     }
 
+    @GetMapping("/{matchId}/predictions/mine")
+public ResponseEntity<?> getMyPredictions(
+        @PathVariable String matchId,
+        Authentication authentication) {
+
+    if (authentication == null
+            || !authentication.isAuthenticated()
+            || "anonymousUser".equals(authentication.getName())) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            .body(Map.of("error", "Please log in to view your predictions."));
+    }
+
+    List<Map<String, Object>> predictions = jdbcTemplate.queryForList("""
+        SELECT
+            p.id,
+            p.innings,
+            p.over_number AS "over",
+            p.bucket AS "predictedBucket",
+            mo.status AS "overStatus",
+            mo.result_bucket AS "actualBucket",
+            COALESCE(SUM(b.total_runs), 0) AS "actualRuns",
+            p.points,
+            p.created_at AS "createdAt"
+        FROM predictions p
+        JOIN users u ON u.id = p.user_id
+        JOIN match_overs mo
+          ON mo.match_id = p.match_id
+         AND mo.innings = p.innings
+         AND mo.over_number = p.over_number
+        LEFT JOIN balls b
+          ON b.match_id = p.match_id
+         AND b.innings = p.innings
+         AND b.over_number = p.over_number
+        WHERE p.match_id = ?
+          AND u.email = ?
+        GROUP BY p.id, mo.status, mo.result_bucket
+        ORDER BY p.innings DESC, p.over_number DESC
+        """, matchId, authentication.getName());
+
+    return ResponseEntity.ok(
+        Map.of("predictions", predictions)
+    );
+}
     @GetMapping("/{matchId}/leaderboard")
     public ResponseEntity<?> getLeaderboard(@PathVariable String matchId) {
 
@@ -156,5 +198,40 @@ public class PredictionController {
         return ResponseEntity.ok(
             Map.of("leaderboard", leaderboard)
         );
+    }
+
+    @GetMapping("/{matchId}/prediction-context")
+    public ResponseEntity<?> getPredictionContext(@PathVariable String matchId) {
+
+        Integer matchExists = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM matches WHERE id = ?",
+            Integer.class,
+            matchId
+        );
+
+        if (matchExists == null || matchExists == 0) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("error", "Match not found."));
+        }
+
+        List<Map<String, Object>> openOvers = jdbcTemplate.queryForList("""
+            SELECT innings, over_number AS "over"
+            FROM match_overs
+            WHERE match_id = ? AND status = 'OPEN'
+            ORDER BY innings DESC, over_number ASC
+            LIMIT 1
+            """, matchId);
+
+        if (openOvers.isEmpty()) {
+            return ResponseEntity.ok(
+                Map.of("available", false)
+            );
+        }
+
+        Map<String, Object> result = new java.util.LinkedHashMap<>();
+        result.put("available", true);
+        result.putAll(openOvers.get(0));
+
+        return ResponseEntity.ok(result);
     }
 }

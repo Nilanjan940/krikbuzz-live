@@ -40,6 +40,41 @@ public class ChatController {
         String text
     ) {}
 
+
+    @GetMapping("/{matchId}/chat")
+    @ResponseBody
+    public ResponseEntity<?> getChatHistory(@PathVariable String matchId) {
+
+        Integer matchExists = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM matches WHERE id = ?",
+            Integer.class,
+            matchId
+        );
+
+        if (matchExists == null || matchExists == 0) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("error", "Match not found."));
+        }
+
+        var messages = jdbcTemplate.queryForList("""
+            SELECT
+                c.id,
+                c.match_id AS "matchId",
+                c.user_id AS "userId",
+                u.name,
+                c.message AS text,
+                c.created_at AS "createdAt"
+            FROM chat_messages c
+            JOIN users u ON u.id = c.user_id
+            WHERE c.match_id = ?
+            ORDER BY c.created_at DESC, c.id DESC
+            LIMIT 100
+            """, matchId);
+
+        java.util.Collections.reverse(messages);
+
+        return ResponseEntity.ok(Map.of("messages", messages));
+    }
     @PostMapping("/{matchId}/chat")
     @ResponseBody
     public ResponseEntity<?> sendMessage(
