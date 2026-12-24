@@ -128,11 +128,11 @@ export async function getBalls(
   matchId: string,
   since = 0
 ): Promise<Ball[]> {
-  const result = await apiRequest<BallsResponse>(
+  const result = await apiRequest<BallsResponse | Ball[]>(
     `/matches/${encodeURIComponent(matchId)}/balls?since=${since}`
   );
 
-  return result.balls;
+  return Array.isArray(result) ? result : result.balls;
 }
 
 export function getScorecard(
@@ -269,3 +269,26 @@ export async function askMatch(
     token
   );
 }
+
+export interface MatchHistoryFilters {
+  format?: string;
+  team?: string;
+  status?: string;
+  series?: string;
+  from?: string;
+  to?: string;
+}
+
+export function getMatchHistory(
+  filters: MatchHistoryFilters = {}
+): Promise<Match[]> {
+  const params = new URLSearchParams();
+
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value?.trim()) params.set(key, value.trim());
+  });
+
+  const query = params.toString();
+  return apiRequest<Match[]>(`/matches/history${query ? `?${query}` : ""}`);
+}
+

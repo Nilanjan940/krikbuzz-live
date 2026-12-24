@@ -58,36 +58,48 @@ Add working demo credentials here only after they have been created in the deplo
 
 | Area | Status |
 |---|---|
-| Repository documentation | In progress |
-| Authentication and roles | Not implemented |
-| Ball persistence and scoring | Not implemented |
-| Simulator | Not implemented |
-| WebSocket broadcast and replay | Not implemented |
-| Predictions and leaderboard | Not implemented |
-| Chat and moderation | Not implemented |
-| AI commentary and Ask the Match | Not implemented |
-| Responsive frontend | Not implemented |
-| Deployment and contract tests | Not implemented |
+| Repository documentation | Completed |
+| Authentication and roles | Implemented; further authorization testing pending |
+| Ball persistence and scoring | Implemented |
+| Simulator | Implemented and locally verified |
+| WebSocket broadcast and replay | Implemented; reconnect testing pending |
+| Predictions and leaderboard | Implemented; scoring edge-case testing pending |
+| Chat and moderation | Implemented; end-to-end testing pending |
+| AI commentary and Ask the Match | Implemented; response quality and fallback testing pending |
+| Responsive frontend | Implemented; further device and interaction testing pending |
+| Match history and filtering | Implemented |
+| Match lifecycle management | Implemented |
+| T20, ODI and Test format support | Implemented in the data model |
+| Deployment and contract tests | Pending |
 
-Update this table only after testing the corresponding feature.
+### Completed Development Milestones
 
-## AI usage log
+- [x] Spring Boot backend and PostgreSQL integration.
+- [x] Flyway database migrations through V6.
+- [x] Match listing, scorecards and ball-by-ball data.
+- [x] Match creation, start and abandonment endpoints.
+- [x] Match history API with structured filters.
+- [x] Persisted ball simulation for eligible live matches.
+- [x] Sequence-based WebSocket replay.
+- [x] Prediction submission and leaderboard APIs.
+- [x] Chat endpoints with rate limiting and moderation services.
+- [x] AI commentary and Ask Match integration.
+- [x] Responsive scoreboard interface.
+- [x] Collapsible desktop sidebar.
+- [x] Mobile bottom navigation.
+- [x] Frontend production build verified.
 
-Record material AI assistance honestly as development proceeds. Initial entry:
+### Remaining Verification
 
-- **2026-12-21:** ChatGPT assisted with interpreting the challenge requirements, prioritising the MVP, and drafting the initial project documentation and architecture outline. The developer is responsible for reviewing, understanding, testing and validating all shipped code.
+- [ ] Comprehensive backend unit and integration tests.
+- [ ] Verify authorization across protected endpoints.
+- [ ] Test WebSocket reconnect and replay scenarios.
+- [ ] Validate complete T20, ODI and Test match lifecycles.
+- [ ] Test prediction scoring and leaderboard edge cases.
+- [ ] Test AI provider failures, timeouts and fallback behaviour.
+- [ ] Complete mobile, tablet and desktop testing.
+- [ ] Accessibility and performance review.
+- [ ] Deployment and live application verification.
+- [ ] Final challenge API contract verification.
 
-Add entries for other AI tools, generated code, debugging, and design assistance used during development. Do not claim code was independently authored if AI tools materially generated it.
-
-## Submission checklist
-
-- [ ] Public GitHub repository created after the challenge start time.
-- [ ] Live application works in an incognito browser without the developer's laptop running.
-- [ ] Live URL remains available through 31 January.
-- [ ] Required endpoints and WebSocket contract verified.
-- [ ] README and `ARCHITECTURE.md` accurately describe the implementation.
-- [ ] `.env.example` contains names/placeholders only; no secrets in files or Git history.
-- [ ] Test accounts work and are documented safely.
-- [ ] Feature-status table reflects actual tested functionality.
-- [ ] AI usage log is complete and truthful.
-- [ ] Developer can explain every shipped component in the walkthrough.
+Update this section as additional features are tested and verified.

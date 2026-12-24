@@ -19,15 +19,21 @@ public class SimulationController {
     @PostMapping("/{matchId}/simulate")
     public ResponseEntity<?> simulate(@PathVariable String matchId) {
 
-        if (!"demo".equals(matchId)) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(Map.of("error", "Match not found."));
+        boolean generated = simulatorService.generateBall(matchId);
+
+        if (!generated) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of(
+                    "error", "Match is not live or simulation is disabled.",
+                    "matchId", matchId
+                ));
         }
 
-        simulatorService.generateBall();
-
         return ResponseEntity.ok(
-            Map.of("message", "Simulation tick completed.", "matchId", matchId)
+            Map.of(
+                "message", "Simulation tick completed.",
+                "matchId", matchId
+            )
         );
     }
 }

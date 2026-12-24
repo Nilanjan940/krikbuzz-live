@@ -3,10 +3,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity, Radio, RefreshCw, Trophy, CircleDot, Wifi,
   MessageCircle, Sparkles, Target, LogIn, LogOut, Send,
-  ChevronRight, ShieldCheck, UserRound, BarChart3
+  ChevronLeft, ChevronRight, ShieldCheck, UserRound, BarChart3
 } from "lucide-react";
 
 import type { Match, Ball, User } from "./types";
+import MatchHistory from "./components/MatchHistory";
+import AppNavigation from "./components/AppNavigation";
 
 import {
   apiRequest,
@@ -73,7 +75,7 @@ function getBallColor(ball: Ball) {
 
 function App() {
   const [matches, setMatches] = useState<Match[]>([]);
-  const [selectedMatch, setSelectedMatch] = useState("demo");
+  const [selectedMatch, setSelectedMatch] = useState("");
   const [balls, setBalls] = useState<Ball[]>([]);
   const [scorecard, setScorecard] = useState<ScorecardResponse | null>(null);
   const [predictionContext, setPredictionContext] =
@@ -83,6 +85,7 @@ function App() {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
 
   const [tab, setTab] = useState<Tab>("live");
+  const [selectedScorecardInnings, setSelectedScorecardInnings] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -129,11 +132,26 @@ function App() {
   const reconnectDelayRef = useRef(1000);
   const lastSeqRef = useRef(0);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const scorecardTouchStartRef = useRef<number | null>(null);
 
   const currentInnings = useMemo(() => {
     if (!scorecard?.innings.length) return null;
     return scorecard.innings[scorecard.innings.length - 1];
   }, [scorecard]);
+  const displayedScorecardInnings = useMemo(() => {
+    const innings = scorecard?.innings ?? [];
+    return innings.find((item) => item.innings === selectedScorecardInnings)
+      ?? innings[innings.length - 1]
+      ?? null;
+  }, [scorecard, selectedScorecardInnings]);
+
+  const displayedScorecardInningsIndex = (scorecard?.innings ?? []).findIndex(
+    (item) => item.innings === displayedScorecardInnings?.innings
+  );
+
+  useEffect(() => {
+    setSelectedScorecardInnings(null);
+  }, [selectedMatch]);
 
   const currentInningsBalls = useMemo(
     () => balls.filter(
@@ -210,9 +228,10 @@ function App() {
 
         if (
           result.length &&
-          !result.some((item) => item.id === selectedMatch)
+          (!selectedMatch || !result.some((item) => item.id === selectedMatch))
         ) {
-          setSelectedMatch(result[0].id);
+          const liveMatch = result.find((item) => item.status === "LIVE");
+          setSelectedMatch(liveMatch?.id ?? result[0].id);
         }
       } catch (err) {
         if (active) {
@@ -631,6 +650,16 @@ function App() {
       </header>
 
       <main className="mx-auto max-w-6xl px-3 pb-10 pt-3 sm:px-5 sm:pt-5">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-5">
+          <AppNavigation items={tabs} activeTab={tab} onSelect={(id) => setTab(id as Tab)} />
+          <div className="min-w-0 pb-20 lg:pb-0">
+        <MatchHistory
+          selectedMatch={selectedMatch}
+          onSelectMatch={(id) => {
+            setSelectedMatch(id);
+            setTab("live");
+          }}
+        />
         <div className="mb-3 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-400">
@@ -685,12 +714,12 @@ function App() {
             </div>
           </div>
 
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-4 sm:px-6 sm:py-5">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-2 sm:px-6 sm:py-5">
             <div>
               <div className="text-xs font-semibold text-slate-300 sm:text-sm">
                 {currentBattingTeam}
               </div>
-              <div className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">
+              <div className="mt-1 whitespace-nowrap text-[clamp(1.8rem,8vw,2.5rem)] font-black tracking-tight tabular-nums">
                 {loading ? "—" : `${currentInnings?.runs ?? 0}/${currentInnings?.wickets ?? 0}`}
               </div>
               <div className="mt-1 text-xs text-slate-400">
@@ -698,7 +727,7 @@ function App() {
               </div>
             </div>
 
-            <div className="text-center">
+            <div className="hidden text-center sm:block">
               <div className="text-[10px] font-bold uppercase tracking-[0.25em] text-slate-500">
                 VS
               </div>
@@ -762,30 +791,6 @@ function App() {
           </div>
         </section>
 
-        {/* Main navigation */}
-        <nav className="-mx-3 mt-4 overflow-x-auto border-b border-slate-800 px-3 [scrollbar-width:none]">
-          <div className="flex min-w-max gap-1">
-            {tabs.map((item) => {
-              const Icon = item.icon;
-              const active = tab === item.id;
-
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setTab(item.id)}
-                  className={`flex items-center gap-1.5 border-b-2 px-3 py-3 text-xs font-bold transition ${
-                    active
-                      ? "border-emerald-400 text-emerald-300"
-                      : "border-transparent text-slate-400 hover:text-white"
-                  }`}
-                >
-                  <Icon size={14} />
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-        </nav>
 
         <section className="mt-4">
           {tab === "live" && (
@@ -884,29 +889,83 @@ function App() {
           )}
 
           {tab === "scorecard" && (
-            <div className="space-y-4">
+            <div
+              className="space-y-4 touch-pan-y"
+              onTouchStart={(event) => {
+                scorecardTouchStartRef.current = event.touches[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(event) => {
+                const startX = scorecardTouchStartRef.current;
+                const endX = event.changedTouches[0]?.clientX;
+                scorecardTouchStartRef.current = null;
+                if (startX === null || endX === undefined) return;
+                const deltaX = endX - startX;
+                if (Math.abs(deltaX) < 55) return;
+                const nextIndex = displayedScorecardInningsIndex + (deltaX < 0 ? 1 : -1);
+                const nextInnings = scorecard?.innings[nextIndex];
+                if (nextInnings) setSelectedScorecardInnings(nextInnings.innings);
+              }}
+            >
               {!scorecard?.innings.length && (
                 <p className="rounded-xl border border-slate-800 p-4 text-sm text-slate-400">
                   Scorecard is not available yet.
                 </p>
               )}
 
-              {scorecard?.innings.map((innings) => {
+              {!!scorecard?.innings.length && (
+                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+                  <div className="mb-3 flex items-center justify-between">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Innings scorecard</p>
+                      <p className="text-xs text-slate-400">Swipe or select a team</p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button type="button" aria-label="Previous innings" disabled={displayedScorecardInningsIndex <= 0}
+                        onClick={() => setSelectedScorecardInnings(scorecard!.innings[displayedScorecardInningsIndex - 1].innings)}
+                        className="rounded-lg border border-slate-700 p-2 text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-30">
+                        <ChevronLeft size={16} />
+                      </button>
+                      <button type="button" aria-label="Next innings" disabled={displayedScorecardInningsIndex >= scorecard!.innings.length - 1}
+                        onClick={() => setSelectedScorecardInnings(scorecard!.innings[displayedScorecardInningsIndex + 1].innings)}
+                        className="rounded-lg border border-slate-700 p-2 text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-30">
+                        <ChevronRight size={16} />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 overflow-x-auto pb-1">
+                    {scorecard!.innings.map((item) => {
+                      const teamName = item.innings % 2 === 0 ? match?.team2 : match?.team1;
+                      const active = item.innings === displayedScorecardInnings?.innings;
+                      return (
+                        <button key={item.innings} type="button" onClick={() => setSelectedScorecardInnings(item.innings)}
+                          className={`min-w-[112px] shrink-0 rounded-lg border px-3 py-2.5 text-left transition ${active ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-300 shadow-sm" : "border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-600 hover:bg-slate-800"}`}>
+                          <span className="block truncate text-xs font-semibold">{teamName || "Team"}</span>
+                          <span className="mt-1 block text-[10px] opacity-70">Innings {item.innings}</span>
+                          <span className="mt-1 block whitespace-nowrap text-sm font-black tabular-nums">{item.runs}/{item.wickets}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-2 text-center text-[10px] text-slate-500">Swipe left or right to switch innings</p>
+                </div>
+              )}
+
+              {scorecard?.innings.filter((innings) => innings.innings === displayedScorecardInnings?.innings).map((innings) => {
                 const battingTeam = innings.innings % 2 === 0
                   ? match?.team2
                   : match?.team1;
 
                 return (
                   <div key={innings.innings} className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/70">
-                    <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-                      <div>
-                        <h2 className="font-bold">{battingTeam || "Team"}</h2>
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-slate-800 px-3 py-3 sm:px-4">
+                      <div className="min-w-0">
+                        <h2 className="truncate text-sm font-bold sm:text-base">{battingTeam || "Team"}</h2>
                         <p className="text-xs text-slate-500">
                           Innings {innings.innings}
                         </p>
                       </div>
                       <div className="text-right">
-                        <div className="text-xl font-black">
+                        <div className="whitespace-nowrap text-xl font-black tabular-nums sm:text-2xl">
                           {innings.runs}/{innings.wickets}
                         </div>
                         <div className="text-xs text-slate-400">
@@ -916,28 +975,28 @@ function App() {
                     </div>
 
                     <div className="overflow-x-auto">
-                      <table className="w-full min-w-[430px] text-left text-xs">
+                      <table className="w-full min-w-0 table-fixed text-left text-[clamp(0.625rem,1.8vw,0.75rem)] tabular-nums">
                         <thead className="bg-slate-800/70 text-[10px] uppercase tracking-wider text-slate-400">
                           <tr>
-                            <th className="px-3 py-2">Batter</th>
-                            <th className="px-2 py-2 text-right">R</th>
-                            <th className="px-2 py-2 text-right">B</th>
-                            <th className="px-2 py-2 text-right">4s</th>
-                            <th className="px-2 py-2 text-right">6s</th>
-                            <th className="px-3 py-2 text-right">SR</th>
+                            <th className="w-[34%] px-1 py-2 sm:px-3">Batter</th>
+                            <th className="px-0.5 py-2 text-right whitespace-nowrap sm:px-2">R</th>
+                            <th className="px-0.5 py-2 text-right whitespace-nowrap sm:px-2">B</th>
+                            <th className="px-0.5 py-2 text-right whitespace-nowrap sm:px-2">4s</th>
+                            <th className="px-0.5 py-2 text-right whitespace-nowrap sm:px-2">6s</th>
+                            <th className="px-1 py-2 text-right whitespace-nowrap sm:px-3">SR</th>
                           </tr>
                         </thead>
                         <tbody>
                           {innings.batting.map((player, index) => (
                             <tr key={`${player.batter}-${index}`} className="border-t border-slate-800">
-                              <td className="px-3 py-2.5 font-semibold text-slate-200">
+                              <td className="w-[34%] max-w-0 truncate px-1 py-2.5 font-semibold text-slate-200 sm:px-3">
                                 {player.batter}
                               </td>
-                              <td className="px-2 py-2.5 text-right font-bold">{player.runs}</td>
-                              <td className="px-2 py-2.5 text-right text-slate-400">{player.balls}</td>
-                              <td className="px-2 py-2.5 text-right text-slate-400">{player.fours}</td>
-                              <td className="px-2 py-2.5 text-right text-slate-400">{player.sixes}</td>
-                              <td className="px-3 py-2.5 text-right text-slate-400">
+                              <td className="whitespace-nowrap px-0.5 py-2.5 text-right font-bold sm:px-2">{player.runs}</td>
+                              <td className="whitespace-nowrap px-0.5 py-2.5 text-right text-slate-400 sm:px-2">{player.balls}</td>
+                              <td className="whitespace-nowrap px-0.5 py-2.5 text-right text-slate-400 sm:px-2">{player.fours}</td>
+                              <td className="whitespace-nowrap px-0.5 py-2.5 text-right text-slate-400 sm:px-2">{player.sixes}</td>
+                              <td className="whitespace-nowrap px-1 py-2.5 text-right text-slate-400 sm:px-3">
                                 {player.strikeRate.toFixed(1)}
                               </td>
                             </tr>
@@ -951,24 +1010,24 @@ function App() {
                     </div>
 
                     <div className="overflow-x-auto border-t border-slate-800">
-                      <table className="w-full min-w-[430px] text-left text-xs">
+                      <table className="w-full min-w-0 table-fixed text-left text-[clamp(0.625rem,1.8vw,0.75rem)] tabular-nums">
                         <thead className="bg-slate-800/70 text-[10px] uppercase tracking-wider text-slate-400">
                           <tr>
-                            <th className="px-3 py-2">Bowler</th>
-                            <th className="px-2 py-2 text-right">O</th>
-                            <th className="px-2 py-2 text-right">R</th>
-                            <th className="px-2 py-2 text-right">W</th>
-                            <th className="px-3 py-2 text-right">Econ</th>
+                            <th className="w-[40%] px-1 py-2 sm:px-3">Bowler</th>
+                            <th className="px-0.5 py-2 text-right whitespace-nowrap sm:px-2">O</th>
+                            <th className="px-0.5 py-2 text-right whitespace-nowrap sm:px-2">R</th>
+                            <th className="px-0.5 py-2 text-right whitespace-nowrap sm:px-2">W</th>
+                            <th className="px-1 py-2 text-right whitespace-nowrap sm:px-3">Econ</th>
                           </tr>
                         </thead>
                         <tbody>
                           {innings.bowling.map((player, index) => (
                             <tr key={`${player.bowler}-${index}`} className="border-t border-slate-800">
-                              <td className="px-3 py-2.5 font-semibold">{player.bowler}</td>
-                              <td className="px-2 py-2.5 text-right text-slate-400">{player.overs}</td>
-                              <td className="px-2 py-2.5 text-right">{player.runs}</td>
-                              <td className="px-2 py-2.5 text-right font-bold">{player.wickets}</td>
-                              <td className="px-3 py-2.5 text-right text-slate-400">
+                              <td className="w-[40%] max-w-0 truncate px-1 py-2.5 font-semibold sm:px-3">{player.bowler}</td>
+                              <td className="whitespace-nowrap px-0.5 py-2.5 text-right text-slate-400 sm:px-2">{player.overs}</td>
+                              <td className="whitespace-nowrap px-0.5 py-2.5 text-right sm:px-2">{player.runs}</td>
+                              <td className="whitespace-nowrap px-0.5 py-2.5 text-right font-bold sm:px-2">{player.wickets}</td>
+                              <td className="whitespace-nowrap px-1 py-2.5 text-right text-slate-400 sm:px-3">
                                 {player.economy.toFixed(2)}
                               </td>
                             </tr>
@@ -1337,6 +1396,8 @@ function App() {
         <footer className="mt-8 border-t border-slate-800 pt-4 text-center text-[11px] text-slate-600">
           Krikbuzz Live · Real-time cricket, AI commentary and fan predictions
         </footer>
+          </div>
+        </div>
       </main>
 
       {/* Authentication modal */}
@@ -1444,3 +1505,9 @@ function App() {
 }
 
 export default App;
+
+
+
+
+
+

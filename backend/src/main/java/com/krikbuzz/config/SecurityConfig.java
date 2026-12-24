@@ -1,68 +1,39 @@
-package com.krikbuzz.config;
+package com.krikbuzz.simulator;
 
-import com.krikbuzz.security.JwtAuthenticationFilter;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
-@Configuration
-public class SecurityConfig {
+import java.util.Map;
 
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+@RestController
+@RequestMapping("/api/matches")
+public class SimulationController {
+
+    private final BallSimulatorService simulatorService;
+
+    public SimulationController(BallSimulatorService simulatorService) {
+        this.simulatorService = simulatorService;
     }
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(
-            HttpSecurity http,
-            JwtAuthenticationFilter jwtAuthenticationFilter
-    ) throws Exception {
+    @PostMapping("/{matchId}/simulate")
+    public ResponseEntity<?> simulate(@PathVariable String matchId) {
 
-        http
-            .csrf(csrf -> csrf.disable())
-            .sessionManagement(session ->
-                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+        boolean generated = simulatorService.generateBall(matchId);
+
+        if (!generated) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of(
+                    "error", "Match is not live or simulation is disabled.",
+                    "matchId", matchId
+                ));
+        }
+
+        return ResponseEntity.ok(
+            Map.of(
+                "message", "Simulation tick completed.",
+                "matchId", matchId
             )
-            .exceptionHandling(exception -> exception
-                .authenticationEntryPoint(
-                    new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
-                )
-            )
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers(
-                    "/api/health",
-                    "/actuator/health",
-                    "/api/auth/signup",
-                    "/api/auth/login",
-                    "/ws"
-                ).permitAll()
-
-                .requestMatchers(
-                    HttpMethod.POST,
-                    "/api/matches/*/simulate"
-                ).hasRole("ADMIN")
-
-                .requestMatchers(
-                    HttpMethod.GET,
-                    "/api/matches/**"
-                ).permitAll()
-
-                .anyRequest().authenticated()
-            )
-            .addFilterBefore(
-                jwtAuthenticationFilter,
-                UsernamePasswordAuthenticationFilter.class
-            );
-
-        return http.build();
+        );
     }
 }

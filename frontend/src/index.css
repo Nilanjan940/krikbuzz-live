@@ -20,3 +20,13 @@ body {
 button, select {
   font: inherit;
 }
+
+/* Consistent alignment for cricket scores and statistics */
+body {
+  font-variant-numeric: tabular-nums;
+}
+
+.score-figures {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
