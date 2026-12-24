@@ -1,4 +1,4 @@
-﻿
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity, Radio, RefreshCw, Trophy, CircleDot, Wifi,
@@ -323,8 +323,13 @@ function App() {
       const protocol =
         window.location.protocol === "https:" ? "wss:" : "ws:";
 
+      const wsBase = (
+        import.meta.env.VITE_WS_BASE_URL ||
+        `${protocol}//${window.location.host}`
+      ).replace(/\/$/, "");
+
       const url =
-        `${protocol}//${window.location.host}/ws?matchId=${encodeURIComponent(selectedMatch)}&since=${lastSeqRef.current}`;
+        `${wsBase}/ws?matchId=${encodeURIComponent(selectedMatch)}&since=${lastSeqRef.current}`;
 
       const socket = new WebSocket(url);
       socketRef.current = socket;
