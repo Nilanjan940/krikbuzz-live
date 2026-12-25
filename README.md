@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-**A mobile-first, real-time cricket match centre** built for the AccioJob India AI Open — Round 2 (Full Stack Developer).
+**A mobile-first, real-time cricket match centre** built for the AccioJob India AI Open â€” Round 2 (Full Stack Developer).
 
 - **Live application:** https://chipper-syrniki-62ff89.netlify.app
 - **Backend API:** https://krikbuzz-backend-tygn.onrender.com
@@ -39,7 +39,7 @@ The deployed `demo` match uses a continuously running simulator that generates s
 - Admin-only match simulation controls.
 
 ### Predictions and Leaderboard
-- Over-run prediction buckets: `0–5`, `6–10`, and `11+`.
+- Over-run prediction buckets: `0â€“5`, `6â€“10`, and `11+`.
 - Prediction submission and locking.
 - Prediction history.
 - Scoring after the relevant over completes.
@@ -241,20 +241,20 @@ This is a controlled demonstration test, not a benchmark proving capacity for 10
 
 ```text
 krikbuzz-live/
-├── backend/
-│   ├── src/
-│   │   ├── main/
-│   │   │   ├── java/com/krikbuzz/
-│   │   │   └── resources/
-│   │   └── test/
-│   ├── scripts/
-│   └── pom.xml
-├── frontend/
-│   ├── src/
-│   ├── public/
-│   └── package.json
-├── README.md
-└── ARCHITECTURE.md
+â”œâ”€â”€ backend/
+â”‚   â”œâ”€â”€ src/
+â”‚   â”‚   â”œâ”€â”€ main/
+â”‚   â”‚   â”‚   â”œâ”€â”€ java/com/krikbuzz/
+â”‚   â”‚   â”‚   â””â”€â”€ resources/
+â”‚   â”‚   â””â”€â”€ test/
+â”‚   â”œâ”€â”€ scripts/
+â”‚   â””â”€â”€ pom.xml
+â”œâ”€â”€ frontend/
+â”‚   â”œâ”€â”€ src/
+â”‚   â”œâ”€â”€ public/
+â”‚   â””â”€â”€ package.json
+â”œâ”€â”€ README.md
+â””â”€â”€ ARCHITECTURE.md
 ```
 
 ## Future Improvements
@@ -269,4 +269,33 @@ krikbuzz-live/
 
 ---
 
-**Krikbuzz Live — Bringing every ball closer to the fan.**
+
+## Evaluator Access
+
+No pre-seeded test credentials are required.
+
+Evaluators can:
+1. Open the [live application](https://chipper-syrniki-62ff89.netlify.app).
+2. Register a new FAN account.
+3. Log in using the registered credentials.
+4. Explore the live demo match, predictions, leaderboard, fan chat and Ask Match.
+
+Administrative operations are protected by server-side role authorization and are not available through public fan registration.
+
+## AI Usage Log
+
+AI-assisted development tools were used during development to support:
+
+- Reviewing implementation approaches and application architecture.
+- Debugging and improving backend and frontend code.
+- Developing and refining automated tests.
+- Reviewing API behaviour, input validation and security considerations.
+- Preparing technical documentation.
+
+AI-generated suggestions were reviewed, adapted and tested against the application. Feature descriptions and verification results reflect implemented and tested behaviour, not unverified AI-generated claims.
+
+Ask Match currently uses deterministic, database-backed question handling for supported factual queries rather than relying on a language model to generate match statistics.
+
+---
+
+**Krikbuzz Live - Bringing every ball closer to the fan.**
