@@ -214,7 +214,7 @@ public class BallSimulatorService {
 
         String batsman = battingState.getStriker();
 
-        boolean team1Batting = innings == 1 || innings == 3;
+        boolean team1Batting = innings % 2 == 1;
         String bowlingTeam = team1Batting ? team2 : team1;
 
         String[] bowlers = lineupForBowlers(bowlingTeam);
@@ -300,7 +300,7 @@ public class BallSimulatorService {
 
         boolean targetReached = false;
 
-        if (("T20".equals(format) || "ODI".equals(format))
+        if (!"demo".equals(matchId) && ("T20".equals(format) || "ODI".equals(format))
                 && innings == 2) {
 
             long target = inningsScore(matchId, 1) + 1;
@@ -388,7 +388,7 @@ public class BallSimulatorService {
 
         return inningsStates.computeIfAbsent(key, ignored -> {
 
-            boolean team1Batting = innings == 1 || innings == 3;
+            boolean team1Batting = innings % 2 == 1;
             String battingTeam = team1Batting ? team1 : team2;
 
             BattingState state = new BattingState(
@@ -483,6 +483,8 @@ public class BallSimulatorService {
             String matchId, String format, int innings,
             long currentScore, long maxBalls, long legalBalls) {
 
+        if ("demo".equals(matchId)) return 0;
+
         boolean chasing = ("T20".equals(format) || "ODI".equals(format))
                 && innings == 2 || "TEST".equals(format) && innings == 4;
 
@@ -516,6 +518,11 @@ public class BallSimulatorService {
             """, matchId, innings);
 
         inningsStates.remove(matchId + ":" + innings);
+
+        if ("demo".equals(matchId)) {
+            startNextInnings(matchId, innings + 1);
+            return;
+        }
 
         if (!"TEST".equals(format)) {
 
