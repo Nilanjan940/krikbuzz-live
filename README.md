@@ -1,105 +1,272 @@
 # Krikbuzz Live
 
-A mobile-first live cricket match centre built for the AccioJob India AI Open — Round 2 (Full Stack Developer).
+**A mobile-first, real-time cricket match centre** built for the AccioJob India AI Open — Round 2 (Full Stack Developer).
 
-> **Project status:** Initial documentation and repository scaffold. Features are not marked complete until implemented and tested against the required API contract.
+- **Live application:** https://chipper-syrniki-62ff89.netlify.app
+- **Backend API:** https://krikbuzz-backend-tygn.onrender.com
+- **Repository:** https://github.com/Nilanjan940/krikbuzz-live
 
-## MVP goals
+## Project Overview
 
-- Live `demo` match with a persisted, monotonically increasing ball sequence.
-- Live scoreboard and ball-by-ball feed.
-- WebSocket delivery and ordered reconnect replay using the last received sequence.
-- Fan/admin authentication with server-enforced roles.
-- Over-run predictions, locking, scoring and leaderboard.
-- Realtime fan chat with rate limiting and AI moderation.
-- Asynchronous, ball-data-grounded commentary and database-grounded Ask the Match.
-- Responsive, accessible mobile-first interface.
+Krikbuzz Live provides a real-time cricket experience with live scorecards, ball-by-ball updates, match interaction, predictions, leaderboards and fan chat.
 
-## Planned technology
+The application uses a Spring Boot backend, PostgreSQL persistence, WebSocket-based live delivery and a responsive React frontend.
 
-- **Backend:** Java 21, Spring Boot, Spring Security, Spring Data JPA, Spring WebSocket.
-- **Database:** PostgreSQL with Flyway migrations.
-- **Frontend:** React, Vite, TypeScript and Tailwind CSS.
-- **Authentication:** JWT and BCrypt password hashing.
-- **AI:** A free-tier LLM API where available, with deterministic fallbacks so core match functionality remains usable when the provider is unavailable.
+The deployed `demo` match uses a continuously running simulator that generates synthetic cricket deliveries for demonstration and testing.
 
-The implementation may be adjusted if a simpler approach is needed to meet the deadline while preserving the required API contract.
+## Features
 
-## Required API contract
+### Live Match Centre
+- Live innings score, wickets, overs and run rate.
+- Ball-by-ball delivery feed.
+- Batter and bowler statistics.
+- Over-by-over history.
+- Current striker and non-striker.
+- Persisted, monotonically increasing ball sequence numbers.
+
+### Real-time Updates
+- WebSocket endpoint at `/ws`.
+- Live delivery broadcasting.
+- Sequence-based reconnect replay using the last received sequence.
+- Duplicate delivery protection on the frontend.
+- Reconnection and missed-delivery recovery.
+
+### Authentication and Authorization
+- Fan registration and login.
+- JWT-based authentication.
+- BCrypt password hashing.
+- Server-side role enforcement.
+- Admin-only match simulation controls.
+
+### Predictions and Leaderboard
+- Over-run prediction buckets: `0–5`, `6–10`, and `11+`.
+- Prediction submission and locking.
+- Prediction history.
+- Scoring after the relevant over completes.
+- Leaderboard with accumulated points.
+
+### Fan Chat
+- Persistent chat messages.
+- WebSocket-based message broadcasting.
+- Server-side rate limiting: five messages per user per ten-second window.
+- Keyword-based content moderation.
+- Maximum message length of 500 characters.
+- Authentication and fan-role checks.
+
+### Ask the Match
+- Answers supported questions using database-derived match information.
+- Supports current score, wickets, overs, run rate, batting pair and latest-over runs.
+- Rejects unsupported questions.
+- Rejects explicit instructions requesting fabricated match information.
+- Uses deterministic database-backed answers for supported factual questions.
+
+### Additional Features
+- Match history and structured filtering.
+- Responsive mobile-first interface.
+- Desktop sidebar and mobile bottom navigation.
+- Match lifecycle and format-related data modelling.
+
+## Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Backend | Java 21, Spring Boot |
+| Security | Spring Security, JWT, BCrypt |
+| Persistence | PostgreSQL, Spring JDBC/JPA |
+| Database migrations | Flyway |
+| Real-time communication | Spring WebSocket |
+| Frontend | React, TypeScript |
+| Build tooling | Vite |
+| Styling | Tailwind CSS |
+| Backend testing | JUnit 5, Spring Boot Test, H2 |
+| Backend hosting | Render |
+| Database hosting | Neon PostgreSQL |
+| Frontend hosting | Netlify |
+
+## Architecture
+
+Krikbuzz Live follows a modular-monolith architecture.
+
+The Spring Boot application handles REST APIs, authentication, match operations, simulator execution, prediction processing, chat and WebSocket delivery. PostgreSQL stores persistent application data.
+
+The React frontend uses REST for queries and commands and WebSockets for live events.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the detailed architecture, data flow, reconnect design, security and scaling considerations.
+
+## API Overview
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/api/health` | Health check; returns `{ "status": "ok" }` |
-| POST | `/api/auth/signup` | Create a fan account |
-| POST | `/api/auth/login` | Log in and return a bearer token |
-| GET | `/api/matches` | List matches, including `demo` |
-| GET | `/api/matches/{id}/balls?since={seq}` | Return all balls with sequence greater than `seq` |
-| WS | `/ws?matchId={id}&since={seq}` | Ordered replay followed by live ball events |
-| POST | `/api/matches/{id}/predictions` | Submit one over prediction |
-| GET | `/api/matches/{id}/leaderboard` | Read prediction rankings |
+| GET | `/api/health` | Backend health check |
+| POST | `/api/auth/signup` | Fan registration |
+| POST | `/api/auth/login` | Authentication |
+| GET | `/api/matches` | List matches |
+| GET | `/api/matches/{id}/balls?since={seq}` | Retrieve deliveries after a sequence |
+| GET | `/api/matches/{id}/scorecard` | Retrieve match scorecard |
+| WS | `/ws?matchId={id}&since={seq}` | Replay and live delivery stream |
+| POST | `/api/matches/{id}/predictions` | Submit a prediction |
+| GET | `/api/matches/{id}/leaderboard` | Retrieve leaderboard |
+| GET | `/api/matches/{id}/chat` | Retrieve chat history |
 | POST | `/api/matches/{id}/chat` | Send a chat message |
-| POST | `/api/matches/{id}/ask` | Ask a question grounded in stored match data |
-| POST | `/api/matches/{id}/simulate` | Admin-only simulator control |
+| POST | `/api/matches/{id}/ask` | Ask a match-related question |
+| POST | `/api/matches/{id}/simulate` | Admin-only simulation control |
 
-All protected endpoints must validate the bearer token and enforce roles on the server. Keep the endpoint paths and request/response shapes compatible with the challenge statement.
+Protected operations require authentication and applicable server-side authorization.
 
-## Local development
+## Local Development
 
-Local setup instructions will be added after the backend and frontend scaffolds are created. See [`.env.example`](.env.example) for the environment-variable names; never commit real credentials.
+### Prerequisites
 
-## Test accounts
+- Java 21
+- Node.js 22 or a compatible supported version
+- PostgreSQL
+- Git
 
-Add working demo credentials here only after they have been created in the deployed application. Do not commit real personal passwords.
+### Clone the repository
 
-- Admin: _to be configured_
-- Fan: _to be configured_
+```bash
+git clone https://github.com/Nilanjan940/krikbuzz-live.git
+cd krikbuzz-live
+```
 
-## Feature status
+### Backend
 
-| Area | Status |
+Configure the database connection and application settings using the environment variables expected by the backend configuration.
+
+Never commit real database credentials, JWT secrets or provider keys.
+
+From the repository root:
+
+```powershell
+cd backend
+.\mvnw.cmd spring-boot:run
+```
+
+### Frontend
+
+Open another terminal:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Configure the frontend API and WebSocket base URLs through Vite environment variables:
+
+```env
+VITE_API_BASE_URL=http://localhost:8080
+VITE_WS_BASE_URL=ws://localhost:8080
+```
+
+Refer to the backend configuration and environment examples in the repository for the exact database and security settings.
+
+## Production Deployment
+
+| Component | Platform |
 |---|---|
-| Repository documentation | Completed |
-| Authentication and roles | Implemented; further authorization testing pending |
-| Ball persistence and scoring | Implemented |
-| Simulator | Implemented and locally verified |
-| WebSocket broadcast and replay | Implemented; reconnect testing pending |
-| Predictions and leaderboard | Implemented; scoring edge-case testing pending |
-| Chat and moderation | Implemented; end-to-end testing pending |
-| AI commentary and Ask the Match | Implemented; response quality and fallback testing pending |
-| Responsive frontend | Implemented; further device and interaction testing pending |
-| Match history and filtering | Implemented |
-| Match lifecycle management | Implemented |
-| T20, ODI and Test format support | Implemented in the data model |
-| Deployment and contract tests | Pending |
+| Frontend | Netlify |
+| Backend | Render |
+| PostgreSQL | Neon |
 
-### Completed Development Milestones
+**Frontend:** https://chipper-syrniki-62ff89.netlify.app
 
-- [x] Spring Boot backend and PostgreSQL integration.
-- [x] Flyway database migrations through V6.
-- [x] Match listing, scorecards and ball-by-ball data.
-- [x] Match creation, start and abandonment endpoints.
-- [x] Match history API with structured filters.
-- [x] Persisted ball simulation for eligible live matches.
-- [x] Sequence-based WebSocket replay.
-- [x] Prediction submission and leaderboard APIs.
-- [x] Chat endpoints with rate limiting and moderation services.
-- [x] AI commentary and Ask Match integration.
-- [x] Responsive scoreboard interface.
-- [x] Collapsible desktop sidebar.
-- [x] Mobile bottom navigation.
-- [x] Frontend production build verified.
+**Backend:** https://krikbuzz-backend-tygn.onrender.com
 
-### Remaining Verification
+The production frontend communicates with the backend using HTTPS and secure WebSockets.
 
-- [ ] Comprehensive backend unit and integration tests.
-- [ ] Verify authorization across protected endpoints.
-- [ ] Test WebSocket reconnect and replay scenarios.
-- [ ] Validate complete T20, ODI and Test match lifecycles.
-- [ ] Test prediction scoring and leaderboard edge cases.
-- [ ] Test AI provider failures, timeouts and fallback behaviour.
-- [ ] Complete mobile, tablet and desktop testing.
-- [ ] Accessibility and performance review.
-- [ ] Deployment and live application verification.
-- [ ] Final challenge API contract verification.
+The free Render service may sleep after inactivity, so the first request after an idle period can take longer.
 
-Update this section as additional features are tested and verified.
+## Testing and Verification
+
+### Backend automated tests
+
+The backend test suite completed successfully:
+
+- 16 tests executed.
+- 0 failures.
+- 0 errors.
+- 0 skipped.
+
+Coverage includes Ask Match question classification, chat moderation, rate limiting and application context loading.
+
+### Frontend checks
+
+- ESLint verification passed.
+- Production frontend build passed.
+
+### Production verification
+
+The following were manually tested against the deployed application:
+
+- Fan registration/login and role-restricted functionality.
+- Live scorecard and ball feed.
+- WebSocket delivery and reconnect replay.
+- Prediction submission, locking and scoring.
+- Leaderboard updates.
+- Chat persistence and real-time broadcasting.
+- Chat moderation and rate limiting.
+- Ask Match supported and unsupported questions.
+- Prompt-injection-style fabrication request handling.
+
+### WebSocket load test
+
+A custom Node.js load-test script was used to connect 50 simultaneous WebSocket clients.
+
+Two consecutive runs passed the test's delivery-completeness and one-second client-to-client arrival-spread criteria.
+
+This is a controlled demonstration test, not a benchmark proving capacity for 100,000 concurrent users or absolute server-to-client latency.
+
+## Security and Design Considerations
+
+- Passwords are hashed using BCrypt.
+- JWT authentication is used for protected operations.
+- Authorization is enforced on the backend.
+- Public signup cannot grant administrator privileges.
+- Chat messages are validated and rate-limited server-side.
+- Moderation is keyword-based and should not be interpreted as comprehensive AI moderation.
+- Match answers are grounded in stored data for supported question types.
+- Secrets and database credentials must remain outside source control.
+
+## Current Limitations
+
+- The demo match uses synthetic simulator-generated data, not a live external cricket data provider.
+- The free Render service may sleep after inactivity.
+- Chat rate limiting uses in-memory state and is not shared across multiple backend instances.
+- Keyword moderation does not provide semantic abuse detection or comprehensive AI moderation.
+- The current WebSocket deployment is designed for a single backend instance.
+- Large-scale deployment would require shared messaging, horizontal scaling, observability and additional load testing.
+
+## Repository Structure
+
+```text
+krikbuzz-live/
+├── backend/
+│   ├── src/
+│   │   ├── main/
+│   │   │   ├── java/com/krikbuzz/
+│   │   │   └── resources/
+│   │   └── test/
+│   ├── scripts/
+│   └── pom.xml
+├── frontend/
+│   ├── src/
+│   ├── public/
+│   └── package.json
+├── README.md
+└── ARCHITECTURE.md
+```
+
+## Future Improvements
+
+- Shared Redis/pub/sub infrastructure for multi-instance WebSocket delivery.
+- Distributed chat rate limiting.
+- More advanced semantic moderation.
+- Integration with an external live cricket data provider.
+- Expanded automated integration and authorization tests.
+- Performance monitoring and production observability.
+- Horizontal scaling and high-concurrency load testing.
+
+---
+
+**Krikbuzz Live — Bringing every ball closer to the fan.**
