@@ -1,41 +1,100 @@
-async function main() {
-    const response = await fetch("http://localhost:8080/api/matches/demo/balls?since=0");
-    const data = await response.json();
+﻿const BASE = "https://krikbuzz-backend-tygn.onrender.com";
+const WS_URL = "wss://krikbuzz-backend-tygn.onrender.com/ws";
 
+async function main() {
+    const response = await fetch(`${BASE}/api/matches/demo/balls?since=0`);
+
+    if (!response.ok) {
+        throw new Error(`Balls API failed: HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
     const balls = data.balls || [];
-    const latestSeq = balls.length ? balls[balls.length - 1].seq : 0;
-    const since = Math.max(0, latestSeq - 3);
+
+    if (balls.length < 4) {
+        throw new Error("Not enough stored balls to test replay.");
+    }
+
+    const latestSeq = Math.max(...balls.map(ball => ball.seq));
+    const since = latestSeq - 4;
 
     console.log("Latest stored sequence:", latestSeq);
     console.log("Connecting from sequence:", since);
 
     const ws = new WebSocket(
-        `ws://localhost:8080/ws?matchId=demo&since=${since}`
+        `${WS_URL}?matchId=demo&since=${since}`
     );
 
-    let received = 0;
+    const received = [];
+    let replayCount = 0;
+    let liveCount = 0;
+    let replayComplete = false;
+
+    const timeout = setTimeout(() => {
+        console.log("Timed out waiting for live deliveries.");
+        ws.close();
+    }, 25000);
 
     ws.onopen = () => console.log("WebSocket CONNECTED");
 
-    ws.onmessage = (event) => {
-        const ball = JSON.parse(event.data);
-        received++;
+    ws.onmessage = event => {
+        const message = JSON.parse(event.data);
 
-        console.log(
-            received <= 4 ? "REPLAY" : "LIVE",
-            "| seq:", ball.seq,
-            "| runs:", ball.totalRuns,
-            "| wicket:", ball.isWicket
-        );
+        if (message.type !== "ball") {
+            console.log("Other event:", message.type);
+            return;
+        }
 
-        if (received >= 6) {
+        received.push(message.seq);
+
+        if (!replayComplete) {
+            replayCount++;
+            console.log("REPLAY | seq:", message.seq);
+        } else {
+            liveCount++;
+            console.log("LIVE   | seq:", message.seq);
+        }
+
+        if (!replayComplete && replayCount === 4) {
+            replayComplete = true;
+            console.log("Replay phase complete.");
+        }
+
+        if (liveCount >= 2) {
+            clearTimeout(timeout);
+
+            const ordered = received.every(
+                (seq, index) => index === 0 || seq > received[index - 1]
+            );
+
+            console.log("\n========== RESULTS ==========");
+            console.log("Replay deliveries:", replayCount);
+            console.log("Live deliveries:", liveCount);
+            console.log("Sequences:", received.join(", "));
+            console.log("Strictly increasing:", ordered);
+            console.log(
+                "RESULT:",
+                replayCount === 4 && liveCount >= 2 && ordered
+                    ? "PASS"
+                    : "FAIL"
+            );
+
             ws.close();
-            console.log("TEST COMPLETE");
         }
     };
 
-    ws.onerror = () => console.log("WebSocket ERROR");
-    ws.onclose = () => console.log("WebSocket DISCONNECTED");
+    ws.onerror = () => {
+        clearTimeout(timeout);
+        console.error("WebSocket ERROR");
+    };
+
+    ws.onclose = () => {
+        clearTimeout(timeout);
+        console.log("WebSocket DISCONNECTED");
+    };
 }
 
-main().catch(console.error);main().catch(console.error);
+main().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+});

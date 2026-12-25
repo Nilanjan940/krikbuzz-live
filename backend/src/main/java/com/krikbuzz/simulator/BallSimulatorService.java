@@ -89,6 +89,11 @@ public class BallSimulatorService {
                     ? lineup[strikerIndex] : "Tailender";
         }
 
+        String getNonStriker() {
+            return nonStrikerIndex < lineup.length
+                    ? lineup[nonStrikerIndex] : "Tailender";
+        }
+
         void applyDelivery(
                 int totalRuns,
                 boolean legalDelivery,
@@ -379,6 +384,19 @@ public class BallSimulatorService {
         );
 
         return true;
+    }
+
+    public Map<String, String> getBattingPair(
+            String matchId, int innings, String team1, String team2) {
+
+        BattingState state = getBattingState(
+                matchId, innings, team1, team2
+        );
+
+        return Map.of(
+                "striker", state.getStriker(),
+                "nonStriker", state.getNonStriker()
+        );
     }
 
     private BattingState getBattingState(

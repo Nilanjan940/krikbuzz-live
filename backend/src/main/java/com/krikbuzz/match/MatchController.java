@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import com.krikbuzz.simulator.BallSimulatorService;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -15,9 +16,13 @@ import java.util.Map;
 public class MatchController {
 
     private final JdbcTemplate jdbcTemplate;
+    private final BallSimulatorService ballSimulatorService;
 
-    public MatchController(JdbcTemplate jdbcTemplate) {
+    public MatchController(
+            JdbcTemplate jdbcTemplate,
+            BallSimulatorService ballSimulatorService) {
         this.jdbcTemplate = jdbcTemplate;
+        this.ballSimulatorService = ballSimulatorService;
     }
 
     @GetMapping
@@ -60,6 +65,12 @@ public class MatchController {
     public Map<String, Object> getScorecard(@PathVariable String matchId) {
 
         ensureMatchExists(matchId);
+
+        Map<String, Object> match = jdbcTemplate.queryForMap("""
+            SELECT team1, team2, current_innings
+            FROM matches
+            WHERE id = ?
+            """, matchId);
 
         List<Map<String, Object>> deliveries = jdbcTemplate.queryForList("""
             SELECT innings, seq, over_number, ball_number,
@@ -155,9 +166,19 @@ public class MatchController {
             scorecards.add(innings.toMap());
         }
 
+        int currentInnings = number(match.get("current_innings")).intValue();
+
+        Map<String, String> batters = ballSimulatorService.getBattingPair(
+            matchId,
+            currentInnings,
+            (String) match.get("team1"),
+            (String) match.get("team2")
+        );
+
         return Map.of(
             "matchId", matchId,
-            "innings", scorecards
+            "innings", scorecards,
+            "batters", batters
         );
     }
 
